@@ -10,7 +10,7 @@ public static class EnemyPreview
 {
     public static void Capture()
     {
-        CaptureRanchero("/tmp/ranchero.png");
+        CaptureGunman("/tmp/gunman.png");
         CaptureStage2View("/tmp/stage2.png");
         Debug.Log("[EnemyPreview] captures written");
     }
@@ -31,7 +31,7 @@ public static class EnemyPreview
         Debug.LogWarning($"MUSICCHECK {name} len={clip.length:0.0}s peak={peak:0.00} rms={rms:0.000}");
     }
 
-    static void CaptureRanchero(string outPath)
+    static void CaptureGunman(string outPath)
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 

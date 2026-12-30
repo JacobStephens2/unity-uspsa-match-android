@@ -6,7 +6,7 @@ namespace Shooter
     /// <summary>
     /// Unified input for desktop (keyboard + mouse) and mobile (touch).
     /// Mobile: left half = floating move-joystick, right half = look-drag,
-    /// on-screen FIRE button feeds <see cref="FireButtonHeld"/>, RELOAD button
+    /// on-screen FIRE button calls <see cref="QueueFire"/>, RELOAD button
     /// calls <see cref="QueueReload"/>. Exposes Move / Look / Fire / Reload.
     /// </summary>
     public class GameInput : MonoBehaviour
@@ -14,45 +14,85 @@ namespace Shooter
         public static GameInput Instance { get; private set; }
 
         [Header("Tuning")]
-        public float mouseLookSpeed = 2.0f;
-        public float touchLookSpeed = 0.12f;
+        public float mouseLookSpeed = 0.6f; // about 0.12 degrees a pixel
+        public float touchLookSpeed = 50f; // half the degrees turned by a drag as long as the screen is high
         [Range(0.05f, 0.4f)] public float joystickRadiusFraction = 0.15f;
 
         public Vector2 Move { get; private set; }
         public Vector2 Look { get; private set; }
-        public bool Fire { get; private set; }
+        public bool Fire { get; private set; }     // true for one frame per trigger pull
         public bool Reload { get; private set; }   // true for one frame
 
-        /// <summary>Set by the on-screen Fire button (mobile).</summary>
-        public bool FireButtonHeld { get; set; }
+        /// <summary>Whether the player is on a touch screen, going by what they last used.</summary>
+        public bool UsingTouch { get; private set; }
 
+        static bool _wantsMouse; // false while a menu needs the pointer
+        bool _fireQueued;
         bool _reloadQueued;
         int _moveFinger = -1;
         Vector2 _moveStart;
         int _lookFinger = -1;
+        Vector2 _lookLast;
 
-        void Awake() => Instance = this;
+        void Awake()
+        {
+            Instance = this;
+            Input.simulateMouseWithTouches = false; // so a mouse click is always a real mouse
+            UsingTouch = Application.isMobilePlatform;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Report the mouse as free once the browser lets go of it.
+            WebGLInput.stickyCursorLock = false;
+#endif
+        }
+
+        /// <summary>Called by the on-screen Fire button (mobile).</summary>
+        public void QueueFire() => _fireQueued = true;
 
         /// <summary>Called by the on-screen Reload button (mobile).</summary>
         public void QueueReload() => _reloadQueued = true;
 
         void Update()
         {
-            if (Input.touchSupported && Input.touchCount > 0)
-                ReadTouch();
-            else
-                ReadDesktop();
+            if (Input.touchCount > 0) UsingTouch = true;
+            else if (Input.GetMouseButtonDown(0)) UsingTouch = false;
+
+            if (UsingTouch) ReadTouch();
+            else ReadDesktop();
 
             Reload = _reloadQueued || Input.GetKeyDown(KeyCode.R);
-            _reloadQueued = false;
+            _fireQueued = _reloadQueued = false;
         }
 
         void ReadDesktop()
         {
             Move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
             if (Move.sqrMagnitude > 1f) Move = Move.normalized;
-            Look = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * mouseLookSpeed;
-            Fire = Input.GetMouseButton(0) || FireButtonHeld;
+            Look = Vector2.zero;
+            Fire = false;
+
+            // A browser lets go of the mouse when the player presses Esc. The
+            // click that takes it back shouldn't also fire.
+            if (Cursor.lockState != CursorLockMode.Locked)
+            {
+                if (_wantsMouse && Input.GetMouseButtonDown(0)) CaptureMouse();
+                return;
+            }
+            Look = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * mouseLookSpeed;
+            Fire = Input.GetMouseButtonDown(0);
+        }
+
+        public static void CaptureMouse()
+        {
+            _wantsMouse = true;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        public static void ReleaseMouse()
+        {
+            _wantsMouse = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
 
         void ReadTouch()
@@ -96,18 +136,25 @@ namespace Shooter
                 else
                 {
                     if (_lookFinger == -1 && t.phase == TouchPhase.Began)
+                    {
                         _lookFinger = t.fingerId;
+                        _lookLast = t.position;
+                    }
                     if (t.fingerId == _lookFinger)
                     {
                         if (ending) _lookFinger = -1;
-                        else look += t.deltaPosition * touchLookSpeed;
+                        else
+                        {
+                            look += (t.position - _lookLast) * (touchLookSpeed / Screen.height);
+                            _lookLast = t.position;
+                        }
                     }
                 }
             }
 
             Move = move;
             Look = look;
-            Fire = FireButtonHeld;
+            Fire = _fireQueued;
         }
     }
 }

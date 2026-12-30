@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practical Range in Unity</title>
+<meta name="theme-color" content="#23262b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2323262b'/%3E%3Cpath fill='%23d9b98a' d='M12 4h8v4h4v20H8V8h4z'/%3E%3Cpath fill='%238a5f36' d='M12.500 12h7v9h-7z'/%3E%3C/svg%3E">
+<style>
+  html, body { margin: 0; height: 100%; background: #23262b; color: #f4efe6; font: 600 15px/1 system-ui, sans-serif; overflow: hidden; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  nav { flex: none; display: flex; justify-content: space-between; padding: 10px 12px; }
+  nav > * { font: inherit; color: inherit; text-decoration: none; padding: 11px 14px; border: 1px solid #f4efe655; border-radius: 6px; background: #15171a; cursor: pointer; }
+  nav > :hover { border-color: #ff9a3d; }
+  nav > :focus-visible { outline: 3px solid #ff9a3d; outline-offset: 2px; }
+  @media (max-height: 480px) { nav { padding: 4px 12px; } nav > * { padding: 7px 12px; } }
+  main { flex: 1; min-height: 0; position: relative; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: 0; touch-action: none; }
+  #loading { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; text-align: center; line-height: 1.5; pointer-events: none; }
+  .ready #loading { display: none; }
+  #turn { display: none; }
+  @media (orientation: portrait) and (pointer: coarse) {
+    #turn { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; background: #23262b; }
+  }
+</style>
+<script>
+  // Browsers start audio paused until the player clicks, and the game has no
+  // volume control, so the page resumes and pauses its audio.
+  const contexts = [];
+  window.AudioContext = class extends window.AudioContext {
+    constructor(...options) { super(...options); contexts.push(this); }
+  };
+  let sound = true;
+  try { sound = localStorage.getItem("range-sound") !== "off"; } catch {}
+  // Unity resumes its own audio on every click, so pausing has to come after that.
+  const applySound = () => setTimeout(() => contexts.forEach(context => sound ? context.resume() : context.suspend()));
+  for (const event of ["pointerup", "click", "touchend", "keydown"]) addEventListener(event, applySound, true);
+</script>
+</head>
+<body>
+<nav><a href="../">All versions</a><button id="sound" type="button"></button></nav>
+<main>
+  <canvas id="unity-canvas" tabindex="-1" aria-label="Shooting range. W A S D moves, the mouse aims, click fires, R reloads."></canvas>
+  <p id="loading">Setting up the range…</p>
+  <p id="turn">Turn your phone sideways to play.</p>
+</main>
+<script src="Build/{{{ LOADER_FILENAME }}}"></script>
+<script>
+  const button = document.getElementById("sound");
+  const label = () => { button.textContent = sound ? "Sound on" : "Sound off"; button.setAttribute("aria-pressed", sound); };
+  button.onclick = () => {
+    sound = !sound;
+    try { localStorage.setItem("range-sound", sound ? "on" : "off"); } catch {}
+    label();
+  };
+  label();
+  // The game asks for the mouse a moment after the click, which Safari refuses.
+  // So when the game wants the mouse and lacks it, ask again within the click.
+  const canvas = document.getElementById("unity-canvas"), askForMouse = canvas.requestPointerLock;
+  let wantsMouse = false;
+  if (askForMouse) {
+    const ask = () => askForMouse.call(canvas)?.catch?.(() => {});
+    canvas.requestPointerLock = () => { wantsMouse = true; return ask(); };
+    canvas.addEventListener("click", () => { if (wantsMouse && !document.pointerLockElement) ask(); });
+    document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) wantsMouse = false; });
+  }
+  createUnityInstance(document.getElementById("unity-canvas"), {
+    dataUrl: "Build/{{{ DATA_FILENAME }}}",
+    frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+    codeUrl: "Build/{{{ CODE_FILENAME }}}",
+    companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+    productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+    productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+  }).then(
+    () => document.body.classList.add("ready"),
+    error => { document.getElementById("loading").textContent = "The game couldn't start in this browser."; console.error(error); });
+</script>
+<noscript>The game needs JavaScript and WebAssembly.</noscript>
+</body>
+</html>

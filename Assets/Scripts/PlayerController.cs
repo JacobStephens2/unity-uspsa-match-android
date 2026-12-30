@@ -35,12 +35,7 @@ namespace Shooter
             if (gun == null) gun = GetComponentInChildren<Gun>();
         }
 
-        public void Freeze(bool frozen)
-        {
-            _frozen = frozen;
-            Cursor.lockState = frozen ? CursorLockMode.None : CursorLockMode.Locked;
-            Cursor.visible = frozen;
-        }
+        public void Freeze(bool frozen) => _frozen = frozen;
 
         void Update()
         {
@@ -64,7 +59,7 @@ namespace Shooter
             // Shoot / reload
             if (gun != null)
             {
-                gun.SetFiring(input.Fire);
+                if (input.Fire) gun.PullTrigger();
                 if (input.Reload) gun.Reload();
             }
         }

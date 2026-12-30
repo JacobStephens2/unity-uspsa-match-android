@@ -32,6 +32,7 @@ namespace Shooter
         {
             int pts = isNoShoot ? 0 : ZonePoints(worldPoint);
             _hits.Add(pts);
+            if (!isNoShoot && _hits.Count == RequiredHits) MarkDone();
             SpawnHole(worldPoint);
             AudioSource.PlayClipAtPoint(ProcAudio.PaperHit, worldPoint, 0.7f);
         }
@@ -68,6 +69,33 @@ namespace Shooter
 
         /// <summary>Hits on a no-shoot, capped at the required-hit count.</summary>
         public int NoShootHits => isNoShoot ? Mathf.Min(RequiredHits, _hits.Count) : 0;
+
+        /// <summary>Turn the target green with a check mark once it has its two hits.</summary>
+        void MarkDone()
+        {
+            foreach (Transform part in transform)
+            {
+                if (part.name != "Board" && part.name != "Zone") continue;
+                var material = part.GetComponent<Renderer>().material;   // this target's own copy
+                material.color = Color.Lerp(material.color, new Color(0.08f, 0.52f, 0.22f), 0.72f);
+            }
+            Stroke(new Vector2(0.078f, -0.04f), 0.14f, 43f);
+            Stroke(new Vector2(-0.046f, 0.014f), 0.26f, -43f);
+        }
+
+        // The face is seen from its +Z side, so +X is on the shooter's left.
+        void Stroke(Vector2 at, float length, float angle)
+        {
+            var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(bar.GetComponent<Collider>());
+            bar.name = "Check";
+            bar.transform.SetParent(transform, false);
+            bar.transform.localPosition = new Vector3(at.x, at.y, 0.038f);
+            bar.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            bar.transform.localScale = new Vector3(length, 0.045f, 0.004f);
+            bar.GetComponent<Renderer>().sharedMaterial =
+                new Material(Shader.Find("Unlit/Color")) { color = new Color(0.95f, 1f, 0.96f) };
+        }
 
         void SpawnHole(Vector3 worldPoint)
         {
