@@ -1,13 +1,18 @@
-# Android Shooter — USPSA Stage
+# Practical Range in Unity
 
-A small 3D **practical-shooting (USPSA-style) stage** for Android, built in
-**Unity 6 (6000.0.77f1)**. Everything — the bay, targets, HUD, and the scene
+**[Play it in your browser](https://range.stephens.page/unity/)**, on a computer or a phone.
+
+It is one of four versions of the same range, each in a different engine:
+**[range.stephens.page](https://range.stephens.page)**.
+
+A small 3D **practical-shooting (USPSA-style) match** for the browser and Android, built in
+**Unity 6 (6000.5)**. Everything — the bay, targets, HUD, and the scene
 itself — is generated from C# using primitives, so the project ships with
 **no imported art or audio assets** (even the start buzzer is a synthesized tone).
 
 ## The stage
 
-A single freestyle course of fire, **Comstock** scoring, **Minor** power factor:
+Two freestyle courses of fire (gunmen shoot back in the second), **Comstock** scoring, **Minor** power factor:
 
 - **Paper targets** (USPSA cardboard) with **A / C / D** zones — **two hits each**, best two count. A = 5, C = 3, D = 1.
 - **Steel poppers** — one hit knocks them down (5 pts).
@@ -15,15 +20,15 @@ A single freestyle course of fire, **Comstock** scoring, **Minor** power factor:
 - **Misses** (unfilled required hits): −10 each.
 - On the buzzer a **timer** starts; engage every target, and your run is scored as a **hit factor = points ÷ time**.
 
-Flow: `MAKE READY → STANDBY → ` **BEEP** ` → run the stage → STAGE COMPLETE` (time, points, A/C/D breakdown, penalties, hit factor) → **RUN AGAIN**.
+Flow: click to start → `MAKE READY → STANDBY → ` **BEEP** ` → run the stage → STAGE COMPLETE` (time, points, A/C/D breakdown, penalties, hit factor) → **RUN AGAIN**.
 
 ### Controls
 
-| | Desktop | Android |
+| | Mouse and keyboard | Touch |
 |---|---|---|
 | Move | `WASD` | left-half on-screen joystick |
 | Look | mouse | right-half drag |
-| Fire | left mouse | **FIRE** button |
+| Fire | left mouse, one shot a click | **FIRE** button |
 | Reload | `R` | **RELOAD** button |
 
 The pistol runs a 10-round magazine — reload as you move between positions.
@@ -44,6 +49,8 @@ Assets/
   Editor/                  tooling
     SceneBuilder.cs          builds the whole stage + HUD in code  (Tools ▸ Shooter ▸ Build Scene)
     BuildScript.cs           configures Android + packages the APK (Tools ▸ Shooter ▸ Build Android APK)
+    WebBuild.cs              packages the browser version (Tools ▸ Shooter ▸ Build Web)
+  WebGLTemplates/Range/    the page the browser version runs in
 ```
 
 ## Building
@@ -51,9 +58,11 @@ Assets/
 Open in Unity 6 and use the **Tools ▸ Shooter** menu, or build headless:
 
 ```bash
-UNITY="/Applications/Unity/Hub/Editor/6000.0.77f1/Unity.app/Contents/MacOS/Unity"
+UNITY="/Applications/Unity/Hub/Editor/6000.5.4f1/Unity.app/Contents/MacOS/Unity"
 # (re)generate the stage
 "$UNITY" -batchmode -quit -nographics -projectPath . -executeMethod SceneBuilder.Build -logFile build_scene.log
+# package the browser version -> Builds/Web/
+"$UNITY" -batchmode -nographics -projectPath . -buildTarget WebGL -executeMethod WebBuild.Build -logFile build_web.log
 # package an installable APK -> Builds/AndroidShooter.apk
 "$UNITY" -batchmode -quit -nographics -projectPath . -buildTarget android -executeMethod BuildScript.BuildApk -logFile build_apk.log
 ```

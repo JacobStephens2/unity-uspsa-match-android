@@ -40,8 +40,13 @@ namespace Shooter
         public Text resultsText;
         public Text resultsButtonText;
 
+        [Tooltip("Shown only while the player is using a touch screen.")]
+        public GameObject touchControls;
+        public Text hintText;
+
         State _state = State.Pre;
         bool _failed;
+        static bool _started; // the first stage waits for a click; later ones follow a button press
 
         /// <summary>True only between the buzzer and stage end (enemies hold fire until then).</summary>
         public bool IsRunning => _state == State.Running;
@@ -90,6 +95,15 @@ namespace Shooter
 
         IEnumerator StartSequence()
         {
+            // Browsers only hand over the mouse, and only allow sound, after a click or tap.
+            while (!_started)
+            {
+                SetStatus(UsingTouch ? "TAP TO START" : "CLICK TO START");
+                if (Input.touchCount > 0 || Input.GetMouseButtonDown(0)) _started = true;
+                yield return null;
+            }
+            if (!UsingTouch) GameInput.CaptureMouse();
+
             SetStatus(stageNumber >= 2 ? "STAGE 2  —  MAKE READY" : "MAKE READY");
             yield return new WaitForSeconds(1.4f);
             SetStatus("STANDBY");
@@ -105,8 +119,18 @@ namespace Shooter
             SetStatus("");
         }
 
+        static bool UsingTouch => GameInput.Instance != null && GameInput.Instance.UsingTouch;
+
         void Update()
         {
+            if (touchControls != null) touchControls.SetActive(UsingTouch);
+            if (hintText != null)
+                hintText.text = UsingTouch
+                    ? "Left side: move    Right side: look"
+                    : _state == State.Running && Cursor.lockState != CursorLockMode.Locked
+                        ? "Click to take the mouse back"
+                        : "WASD move    Mouse aim    Click fire    R reload    Esc frees the mouse";
+
             // Damage vignette fade (always, so it clears after the stage too).
             if (_flashAlpha > 0f)
             {
@@ -122,7 +146,8 @@ namespace Shooter
             float elapsed = Time.time - _startTime;
             if (timeText != null) timeText.text = elapsed.ToString("0.00");
             if (ammoText != null)
-                ammoText.text = gun != null && gun.Reloading ? "RELOAD"
+                ammoText.text = gun != null && gun.Reloading ? "RELOADING"
+                              : gun != null && gun.Ammo == 0 ? "EMPTY: RELOAD"
                               : (gun != null ? gun.Ammo + "/" + gun.MagCapacity : "");
             if (remainingText != null) remainingText.text = "TARGETS  " + RemainingCount();
             UpdateHealthHud();
@@ -175,6 +200,7 @@ namespace Shooter
         void Fail()
         {
             _state = State.Complete;
+            GameInput.ReleaseMouse();
             _failed = true;
             _finalTime = Time.time - _startTime;
             if (gun != null) gun.Active = false;
@@ -184,8 +210,8 @@ namespace Shooter
             if (resultsTitle != null) { resultsTitle.text = "YOU WERE DOWNED"; resultsTitle.color = new Color(0.9f, 0.3f, 0.25f); }
             if (resultsText != null)
                 resultsText.text =
-                    "The outlaw got you at " + _finalTime.ToString("0.00") + " s.\n\n" +
-                    "Take cover behind the barriers,\nput him down, then clear the stage.";
+                    "They got you at " + _finalTime.ToString("0.00") + " s.\n\n" +
+                    "Take cover behind the barriers,\nput them down, then clear the stage.";
             if (resultsButtonText != null) resultsButtonText.text = "RETRY";
             if (resultsPanel != null) resultsPanel.SetActive(true);
         }
@@ -193,6 +219,7 @@ namespace Shooter
         void Complete()
         {
             _state = State.Complete;
+            GameInput.ReleaseMouse();
             _finalTime = Time.time - _startTime;
             if (gun != null) gun.Active = false;
             if (player != null) player.Freeze(true);
@@ -214,12 +241,12 @@ namespace Shooter
             foreach (var s in _steels) if (s.Down) steelDown++;
             int steelPts = steelDown * 5;
 
-            int outlaws = 0;
-            foreach (var e in _enemies) if (e.Dead) outlaws++;
-            int outlawPts = outlaws * 15; // bonus for downing each outlaw
+            int gunmen = 0;
+            foreach (var e in _enemies) if (e.Dead) gunmen++;
+            int gunmanPts = gunmen * 15; // bonus for downing each gunman
 
             int penalties = (misses + noShoot) * 10;
-            int rawPoints = scoringPts + steelPts + outlawPts;
+            int rawPoints = scoringPts + steelPts + gunmanPts;
             int points = rawPoints - penalties;
             float hf = _finalTime > 0f ? Mathf.Max(0, points) / _finalTime : 0f;
 
@@ -228,21 +255,17 @@ namespace Shooter
             if (timeText != null) timeText.text = _finalTime.ToString("0.00");
             if (resultsTitle != null)
             {
-                resultsTitle.text = finalStage ? "OUTLAWS DOWN!" : "STAGE COMPLETE";
+                resultsTitle.text = finalStage ? "MATCH COMPLETE" : "STAGE COMPLETE";
                 resultsTitle.color = new Color(0.4f, 0.9f, 0.5f);
             }
             if (resultsText != null)
             {
-                string successLine = finalStage
-                    ? "Nice shooting, hombre — the bay's clear and\nthe outlaws are down. You cleared Stage 2!\n\n"
-                    : "";
-                string outlawLine = _enemies.Length > 0 ? "outlaws " + outlaws + " / " + _enemies.Length + "\n" : "";
+                string gunmanLine = _enemies.Length > 0 ? "gunmen " + gunmen + " / " + _enemies.Length + "\n" : "";
                 resultsText.text =
-                    successLine +
                     "TIME   " + _finalTime.ToString("0.00") + " s\n" +
                     "POINTS   " + points + "  (" + rawPoints + " - " + penalties + ")\n" +
                     "A " + a + "    C " + c + "    D " + d + "    steel " + steelDown + "\n" +
-                    outlawLine +
+                    gunmanLine +
                     "misses " + misses + "    no-shoots " + noShoot + "\n" +
                     "shots fired   " + (gun != null ? gun.ShotsFired : 0) + "\n\n" +
                     "HIT FACTOR   " + hf.ToString("0.0000");
@@ -266,6 +289,7 @@ namespace Shooter
         public void OnResultsButton()
         {
             Time.timeScale = 1f;
+            if (!UsingTouch) GameInput.CaptureMouse(); // the click on the button allows this
             if (!_failed && stageNumber == 1 && !string.IsNullOrEmpty(nextScene))
                 SceneManager.LoadScene(nextScene);
             else

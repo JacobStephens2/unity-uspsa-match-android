@@ -10,7 +10,7 @@ using Shooter;
 /// <summary>
 /// Builds the entire USPSA-style stage (bay, targets, player rig, HUD) from
 /// code — no binary scene/prefab/art dependencies. Stage 1 is paper/steel only;
-/// Stage 2 adds wild-west outlaws that move and shoot back. Run via
+/// Stage 2 adds gunmen who move and shoot back. Run via
 /// Tools ▸ Shooter ▸ Build All Stages, or headless: -executeMethod
 /// SceneBuilder.BuildAll
 /// </summary>
@@ -42,12 +42,12 @@ public static class SceneBuilder
         new[]{ 3f, 8f},
     };
 
-    // Stage 2: a leaner target array, framing the gunfight with the outlaws.
+    // Stage 2: a leaner target array, framing the gunfight.
     static readonly float[][] Papers2 =
     {
         new[]{-7f, 3f, 180f, 0f},
         new[]{ 7f, 3f, 180f, 0f},
-        new[]{-3f, 12f,180f, 1f},   // no-shoot (a bystander behind the outlaws)
+        new[]{-3f, 12f,180f, 1f},   // no-shoot (a bystander behind the gunmen)
         new[]{ 4f, 1f, 180f, 0f},
     };
 
@@ -57,11 +57,11 @@ public static class SceneBuilder
         new[]{ 9f, 8f},
     };
 
-    // Outlaws: x, z, patrolHalfWidth, maxHits, hitChance, moveSpeed.
+    // Gunmen: x, z, patrolHalfWidth, maxHits, hitChance, moveSpeed.
     static readonly float[][] Outlaws2 =
     {
         new[]{ 0f, 7f,  4.5f, 5f, 0.55f, 2.7f},   // the main bad guy: centre, aggressive
-        new[]{-6f, 12f, 3.0f, 4f, 0.42f, 2.1f},   // a second outlaw, further back
+        new[]{-6f, 12f, 3.0f, 4f, 0.42f, 2.1f},   // a second one, further back
     };
 
     [MenuItem("Tools/Shooter/Build All Stages")]
@@ -119,26 +119,29 @@ public static class SceneBuilder
         ground.name = "Ground";
         ground.transform.localScale = new Vector3(5f, 1f, 4f); // 50 x 40
         ground.transform.position = new Vector3(0, 0, 2f);
-        Paint(ground, new Color(0.42f, 0.40f, 0.36f)); // gravel/concrete
+        Paint(ground, new Color(0.47f, 0.39f, 0.28f)); // packed dirt
 
         float h = 3.5f;
-        MakeWall("Berm_N", new Vector3(0, h / 2, 16f), new Vector3(44, h, 1f), 0.30f);
-        MakeWall("Berm_S", new Vector3(0, h / 2, -14f), new Vector3(44, h, 1f), 0.30f);
-        MakeWall("Berm_E", new Vector3(22, h / 2, 1f), new Vector3(1f, h, 32f), 0.30f);
-        MakeWall("Berm_W", new Vector3(-22, h / 2, 1f), new Vector3(1f, h, 32f), 0.30f);
+        MakeWall("Berm_N", new Vector3(0, h / 2, 16f), new Vector3(44, h, 1f), Earth);
+        MakeWall("Berm_S", new Vector3(0, h / 2, -14f), new Vector3(44, h, 1f), Earth);
+        MakeWall("Berm_E", new Vector3(22, h / 2, 1f), new Vector3(1f, h, 32f), Earth);
+        MakeWall("Berm_W", new Vector3(-22, h / 2, 1f), new Vector3(1f, h, 32f), Earth);
 
         // Waist-high vision barriers — cover the player can duck behind in Stage 2.
-        MakeWall("Barrier_1", new Vector3(-2.5f, 0.9f, 1.5f), new Vector3(2.4f, 1.8f, 0.18f), 0.22f);
-        MakeWall("Barrier_2", new Vector3(3.5f, 0.9f, 6.5f), new Vector3(2.4f, 1.8f, 0.18f), 0.22f);
+        MakeWall("Barrier_1", new Vector3(-2.5f, 0.9f, 1.5f), new Vector3(2.4f, 1.8f, 0.18f), Plywood);
+        MakeWall("Barrier_2", new Vector3(3.5f, 0.9f, 6.5f), new Vector3(2.4f, 1.8f, 0.18f), Plywood);
     }
 
-    static void MakeWall(string name, Vector3 pos, Vector3 scale, float grey)
+    static readonly Color Earth = new Color(0.40f, 0.29f, 0.19f);
+    static readonly Color Plywood = new Color(0.60f, 0.46f, 0.30f);
+
+    static void MakeWall(string name, Vector3 pos, Vector3 scale, Color color)
     {
         var w = GameObject.CreatePrimitive(PrimitiveType.Cube);
         w.name = name;
         w.transform.position = pos;
         w.transform.localScale = scale;
-        Paint(w, new Color(grey, grey * 0.95f, grey * 0.85f));
+        Paint(w, color);
     }
 
     static void BuildLighting()
@@ -147,6 +150,7 @@ public static class SceneBuilder
         var sun = sunGo.AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.intensity = 1.15f;
+        sun.shadows = LightShadows.Soft;
         sun.color = new Color(1f, 0.97f, 0.92f);
         sunGo.transform.rotation = Quaternion.Euler(52f, 20f, 0f);
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -223,11 +227,11 @@ public static class SceneBuilder
         Paint(post, new Color(0.25f, 0.27f, 0.30f));
     }
 
-    // ---------------- enemy (wild-west outlaw / ranchero) ----------------
+    // ---------------- enemy ----------------
 
     public static void BuildEnemy(float x, float z, float patrolHalfWidth, int maxHits, float hitChance, float moveSpeed)
     {
-        var root = new GameObject("Outlaw");
+        var root = new GameObject("Gunman");
         root.transform.position = new Vector3(x, 0f, z);
         root.transform.rotation = Quaternion.Euler(0, 180f, 0); // start facing the player (−z)
         var enemy = root.AddComponent<Enemy>();
@@ -237,16 +241,16 @@ public static class SceneBuilder
         enemy.moveSpeed = moveSpeed;
 
         Color skin = new Color(0.74f, 0.56f, 0.43f);
-        Color serape = new Color(0.72f, 0.27f, 0.20f);   // terracotta poncho
-        Color trousers = new Color(0.28f, 0.24f, 0.20f);
-        Color straw = new Color(0.82f, 0.69f, 0.42f);    // sombrero
-        Color dark = new Color(0.11f, 0.09f, 0.08f);
+        Color jacket = new Color(0.17f, 0.19f, 0.22f);
+        Color trousers = new Color(0.30f, 0.28f, 0.25f);
+        Color navy = new Color(0.10f, 0.15f, 0.28f);
+        Color dark = new Color(0.08f, 0.08f, 0.09f);
 
         var tints = new List<Renderer>();
 
-        // Torso (poncho) + head are the main hit zones (keep colliders).
+        // Torso + head are the main hit zones (keep colliders).
         var torso = Prim(PrimitiveType.Cube, root.transform, "Torso",
-            new Vector3(0, 1.02f, 0), new Vector3(0.52f, 0.72f, 0.34f), serape, true);
+            new Vector3(0, 1.02f, 0), new Vector3(0.52f, 0.72f, 0.32f), jacket, true);
         tints.Add(torso.GetComponent<Renderer>());
         var head = Prim(PrimitiveType.Sphere, root.transform, "Head",
             new Vector3(0, 1.56f, 0), new Vector3(0.32f, 0.34f, 0.32f), skin, true);
@@ -255,29 +259,25 @@ public static class SceneBuilder
         // Limbs (also shootable).
         Prim(PrimitiveType.Cube, root.transform, "LegL", new Vector3(-0.13f, 0.33f, 0), new Vector3(0.18f, 0.66f, 0.22f), trousers, true);
         Prim(PrimitiveType.Cube, root.transform, "LegR", new Vector3(0.13f, 0.33f, 0), new Vector3(0.18f, 0.66f, 0.22f), trousers, true);
-        Prim(PrimitiveType.Cube, root.transform, "ArmL", new Vector3(-0.35f, 1.06f, 0), new Vector3(0.14f, 0.56f, 0.16f), serape, true);
-        Prim(PrimitiveType.Cube, root.transform, "ArmR", new Vector3(0.31f, 1.0f, 0.16f), new Vector3(0.14f, 0.5f, 0.16f), serape, true);
+        Prim(PrimitiveType.Cube, root.transform, "ArmL", new Vector3(-0.33f, 1.06f, 0), new Vector3(0.14f, 0.56f, 0.18f), jacket, true);
+        Prim(PrimitiveType.Cube, root.transform, "ArmR", new Vector3(0.31f, 1.0f, 0.16f), new Vector3(0.14f, 0.18f, 0.46f), jacket, true);
 
-        // Decorative bits (no colliders).
-        Prim(PrimitiveType.Cube, root.transform, "Belt", new Vector3(0, 0.66f, 0), new Vector3(0.54f, 0.08f, 0.36f), dark, false);
-        Prim(PrimitiveType.Cube, root.transform, "Stripe1", new Vector3(0, 1.16f, 0.18f), new Vector3(0.5f, 0.06f, 0.02f), new Color(0.92f, 0.85f, 0.55f), false);
-        Prim(PrimitiveType.Cube, root.transform, "Stripe2", new Vector3(0, 1.04f, 0.18f), new Vector3(0.5f, 0.05f, 0.02f), new Color(0.85f, 0.72f, 0.30f), false);
-        Prim(PrimitiveType.Cube, root.transform, "Stripe3", new Vector3(0, 0.92f, 0.18f), new Vector3(0.5f, 0.04f, 0.02f), dark, false);
+        // Jacket collar and zip, belt, boots, and a ball cap (no colliders).
+        Prim(PrimitiveType.Cube, root.transform, "Collar", new Vector3(0, 1.41f, -0.01f), new Vector3(0.32f, 0.10f, 0.28f), jacket, false);
+        Prim(PrimitiveType.Cube, root.transform, "Zip", new Vector3(0, 1.05f, 0.165f), new Vector3(0.02f, 0.62f, 0.01f), new Color(0.6f, 0.6f, 0.62f), false);
+        Prim(PrimitiveType.Cube, root.transform, "Belt", new Vector3(0, 0.66f, 0), new Vector3(0.53f, 0.07f, 0.33f), dark, false);
         Prim(PrimitiveType.Cube, root.transform, "BootL", new Vector3(-0.13f, 0.05f, 0.03f), new Vector3(0.20f, 0.12f, 0.30f), dark, false);
         Prim(PrimitiveType.Cube, root.transform, "BootR", new Vector3(0.13f, 0.05f, 0.03f), new Vector3(0.20f, 0.12f, 0.30f), dark, false);
-        Prim(PrimitiveType.Cube, root.transform, "Mustache", new Vector3(0, 1.50f, 0.165f), new Vector3(0.18f, 0.04f, 0.04f), dark, false);
+        Prim(PrimitiveType.Sphere, root.transform, "Cap", new Vector3(0, 1.64f, -0.01f), new Vector3(0.35f, 0.26f, 0.35f), navy, false);
+        Prim(PrimitiveType.Cube, root.transform, "CapBill", new Vector3(0, 1.63f, 0.22f), new Vector3(0.24f, 0.02f, 0.18f), navy, false);
 
-        // Sombrero: wide flat brim + crown + band.
-        Prim(PrimitiveType.Cylinder, root.transform, "HatBrim", new Vector3(0, 1.73f, 0), new Vector3(0.98f, 0.03f, 0.98f), straw, false);
-        Prim(PrimitiveType.Cylinder, root.transform, "HatCrown", new Vector3(0, 1.80f, 0), new Vector3(0.40f, 0.13f, 0.40f), straw, false);
-        Prim(PrimitiveType.Cube, root.transform, "HatBand", new Vector3(0, 1.75f, 0), new Vector3(0.43f, 0.04f, 0.43f), new Color(0.5f, 0.2f, 0.15f), false);
-
-        // Revolver in the right hand, pointing forward (+local z → toward the player).
-        Prim(PrimitiveType.Cube, root.transform, "Revolver", new Vector3(0.31f, 1.0f, 0.34f), new Vector3(0.06f, 0.10f, 0.26f), new Color(0.20f, 0.18f, 0.16f), false);
+        // Pistol in the right hand, pointing forward (+local z → toward the player).
+        Prim(PrimitiveType.Cube, root.transform, "Hand", new Vector3(0.31f, 1.0f, 0.42f), new Vector3(0.10f, 0.12f, 0.10f), skin, false);
+        Prim(PrimitiveType.Cube, root.transform, "Pistol", new Vector3(0.31f, 1.05f, 0.47f), new Vector3(0.05f, 0.06f, 0.24f), dark, false);
 
         var muzzleGo = new GameObject("Muzzle");
         muzzleGo.transform.SetParent(root.transform, false);
-        muzzleGo.transform.localPosition = new Vector3(0.31f, 1.0f, 0.50f);
+        muzzleGo.transform.localPosition = new Vector3(0.31f, 1.05f, 0.60f);
 
         var flashGo = new GameObject("EnemyFlash");
         flashGo.transform.SetParent(muzzleGo.transform, false);
@@ -332,7 +332,7 @@ public static class SceneBuilder
 
         var flashGo = new GameObject("MuzzleFlash");
         flashGo.transform.SetParent(pivot.transform, false);
-        flashGo.transform.localPosition = new Vector3(0.25f, -0.18f, 0.6f);
+        flashGo.transform.localPosition = new Vector3(0.16f, -0.10f, 0.85f);
         var flash = flashGo.AddComponent<Light>();
         flash.type = LightType.Point; flash.range = 8f; flash.intensity = 3.5f;
         flash.color = new Color(1f, 0.85f, 0.5f); flash.enabled = false;
@@ -347,6 +347,7 @@ public static class SceneBuilder
 
         var gun = player.AddComponent<Gun>();
         gun.aimCamera = cam; gun.muzzleFlash = flash; gun.tracer = tracer;
+        BuildPistol(pivot.transform, gun);
 
         var pc = player.AddComponent<PlayerController>();
         pc.cameraPivot = pivot.transform; pc.input = input; pc.gun = gun;
@@ -354,6 +355,66 @@ public static class SceneBuilder
         player.AddComponent<PlayerHealth>();
 
         return player;
+    }
+
+    /// <summary>The pistol the player sees, in the lower right of the view.</summary>
+    static void BuildPistol(Transform camera, Gun gun)
+    {
+        var root = new GameObject("Pistol").transform;
+        root.SetParent(camera, false);
+        root.localPosition = new Vector3(0.16f, -0.17f, 0.48f);
+        root.localRotation = Quaternion.Euler(0f, -3f, 0f);
+        var view = root.gameObject.AddComponent<PistolView>();
+        view.gun = gun;
+
+        Color steel = new Color(0.20f, 0.21f, 0.24f), frame = new Color(0.09f, 0.09f, 0.10f);
+        Color sleeve = new Color(0.23f, 0.30f, 0.24f), skin = new Color(0.74f, 0.56f, 0.43f);
+
+        // The slide moves on its own when the pistol fires.
+        var slide = new GameObject("Slide").transform;
+        slide.SetParent(root, false);
+        view.slide = slide;
+        Part(slide, new Vector3(0f, 0.030f, 0.02f), new Vector3(0.036f, 0.036f, 0.24f), Vector3.zero, steel);
+        Part(slide, new Vector3(0f, 0.054f, 0.13f), new Vector3(0.006f, 0.012f, 0.010f), Vector3.zero, new Color(0.95f, 0.45f, 0.15f));
+        Part(slide, new Vector3(-0.011f, 0.054f, -0.09f), new Vector3(0.008f, 0.012f, 0.010f), Vector3.zero, frame);
+        Part(slide, new Vector3(0.011f, 0.054f, -0.09f), new Vector3(0.008f, 0.012f, 0.010f), Vector3.zero, frame);
+        for (int i = 0; i < 4; i++) // grip lines at the back of the slide
+            Part(slide, new Vector3(0f, 0.030f, -0.085f + i * 0.012f), new Vector3(0.038f, 0.028f, 0.004f), Vector3.zero, frame);
+
+        Part(root, new Vector3(0f, 0.004f, 0.02f), new Vector3(0.032f, 0.020f, 0.22f), Vector3.zero, frame);
+        Part(root, new Vector3(0f, -0.055f, -0.065f), new Vector3(0.034f, 0.125f, 0.052f), new Vector3(14f, 0f, 0f), frame);
+        Part(root, new Vector3(0f, -0.036f, 0.010f), new Vector3(0.010f, 0.006f, 0.065f), Vector3.zero, frame);
+        Part(root, new Vector3(0f, -0.020f, 0.042f), new Vector3(0.010f, 0.036f, 0.006f), Vector3.zero, frame);
+        Part(root, new Vector3(0f, -0.018f, 0.004f), new Vector3(0.006f, 0.024f, 0.006f), new Vector3(-12f, 0f, 0f), steel);
+
+        // Hands and sleeves.
+        Part(root, new Vector3(0.012f, -0.060f, -0.070f), new Vector3(0.058f, 0.085f, 0.070f), new Vector3(14f, 0f, 0f), skin);
+        Part(root, new Vector3(-0.026f, -0.066f, -0.050f), new Vector3(0.036f, 0.075f, 0.080f), new Vector3(14f, 0f, 0f), skin);
+        Part(root, new Vector3(0.045f, -0.125f, -0.205f), new Vector3(0.075f, 0.080f, 0.240f), new Vector3(-22f, -12f, 0f), sleeve);
+        Part(root, new Vector3(-0.085f, -0.130f, -0.185f), new Vector3(0.075f, 0.080f, 0.260f), new Vector3(-22f, 24f, 0f), sleeve);
+
+        var muzzle = new GameObject("Muzzle").transform;
+        muzzle.SetParent(root, false);
+        muzzle.localPosition = new Vector3(0f, 0.030f, 0.15f);
+        gun.muzzle = muzzle;
+
+        var flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        flash.name = "Flash";
+        flash.transform.SetParent(muzzle, false);
+        flash.transform.localPosition = new Vector3(0f, 0f, 0.05f);
+        flash.transform.localScale = new Vector3(0.05f, 0.05f, 0.11f);
+        DestroyCollider(flash);
+        flash.GetComponent<Renderer>().sharedMaterial =
+            new Material(Shader.Find("Unlit/Color")) { color = new Color(1f, 0.88f, 0.45f) };
+        flash.SetActive(false);
+        gun.flashMesh = flash;
+    }
+
+    static void Part(Transform parent, Vector3 pos, Vector3 scale, Vector3 euler, Color color)
+    {
+        var part = Prim(PrimitiveType.Cube, parent, "Part", pos, scale, color, false);
+        part.transform.localRotation = Quaternion.Euler(euler);
+        part.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
     // ---------------- HUD ----------------
@@ -397,10 +458,10 @@ public static class SceneBuilder
         Anchor(cross.rectTransform, C(0.5f), C(0.5f), Vector2.zero, new Vector2(8, 8));
 
         mm.timeText = MakeText("TimeText", hud, "0.00", 64, TextAnchor.UpperCenter);
-        Anchor(mm.timeText.rectTransform, C(0.5f, 1), C(0.5f, 1), new Vector2(0, -30), new Vector2(420, 84));
+        Anchor(mm.timeText.rectTransform, C(0.5f, 1), C(0.5f, 1), new Vector2(0, -56), new Vector2(420, 84));
 
         mm.remainingText = MakeText("RemainingText", hud, "TARGETS 12", 34, TextAnchor.UpperLeft);
-        Anchor(mm.remainingText.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(210, -46), new Vector2(420, 50));
+        Anchor(mm.remainingText.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(240, -46), new Vector2(420, 50));
 
         mm.ammoText = MakeText("AmmoText", hud, "10/10", 44, TextAnchor.UpperRight);
         Anchor(mm.ammoText.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-210, -46), new Vector2(360, 60));
@@ -423,19 +484,24 @@ public static class SceneBuilder
         mm.statusText.color = new Color(1f, 0.85f, 0.3f);
         Anchor(mm.statusText.rectTransform, C(0.5f), C(0.5f), new Vector2(0, 180), new Vector2(1400, 140));
 
-        var fireImg = MakeImage("FireButton", hud, new Color(0.9f, 0.3f, 0.3f, 0.55f));
+        var touch = new GameObject("TouchControls", typeof(RectTransform)).transform;
+        touch.SetParent(hud, false);
+        Stretch((RectTransform)touch);
+        mm.touchControls = touch.gameObject;
+
+        var fireImg = MakeImage("FireButton", touch, new Color(0.9f, 0.3f, 0.3f, 0.55f));
         Anchor(fireImg.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-200, 200), new Vector2(220, 220));
         fireImg.gameObject.AddComponent<TouchFireButton>();
         Stretch(MakeText("Label", fireImg.transform, "FIRE", 44, TextAnchor.MiddleCenter).rectTransform);
 
-        var reloadImg = MakeImage("ReloadButton", hud, new Color(0.3f, 0.5f, 0.9f, 0.55f));
+        var reloadImg = MakeImage("ReloadButton", touch, new Color(0.3f, 0.5f, 0.9f, 0.55f));
         Anchor(reloadImg.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-440, 170), new Vector2(170, 130));
         reloadImg.gameObject.AddComponent<TouchReloadButton>();
         Stretch(MakeText("Label", reloadImg.transform, "RELOAD", 34, TextAnchor.MiddleCenter).rectTransform);
 
-        var hint = MakeText("Hint", hud,
-            "Left: move   Right: look   FIRE: shoot   RELOAD / R", 26, TextAnchor.LowerCenter);
-        hint.color = new Color(1f, 1f, 1f, 0.5f);
+        var hint = MakeText("Hint", hud, "", 28, TextAnchor.LowerCenter);
+        hint.color = new Color(1f, 1f, 1f, 0.8f);
+        mm.hintText = hint;
         Anchor(hint.rectTransform, C(0.5f, 0), C(0.5f, 0), new Vector2(0, 26), new Vector2(1200, 40));
 
         // Results panel
@@ -449,11 +515,12 @@ public static class SceneBuilder
         mm.resultsText = MakeText("ResultsText", mm.resultsPanel.transform, "", 44, TextAnchor.MiddleCenter);
         Anchor(mm.resultsText.rectTransform, C(0.5f), C(0.5f), new Vector2(0, -10), new Vector2(1300, 440));
 
-        var btnImg = MakeImage("RestartButton", mm.resultsPanel.transform, new Color(0.25f, 0.55f, 0.95f, 1f));
+        var btnImg = MakeImage("RestartButton", mm.resultsPanel.transform, new Color(1f, 0.60f, 0.24f, 1f));
         Anchor(btnImg.rectTransform, C(0.5f), C(0.5f), new Vector2(0, -300), new Vector2(420, 110));
         var restartButton = btnImg.gameObject.AddComponent<Button>();
         mm.resultsButtonText = MakeText("Label", btnImg.transform, "RUN AGAIN", 44, TextAnchor.MiddleCenter);
         Stretch(mm.resultsButtonText.rectTransform);
+        mm.resultsButtonText.color = new Color(0.09f, 0.10f, 0.11f); // dark on orange
 
         UnityEventTools.AddPersistentListener(restartButton.onClick, mm.OnResultsButton);
         mm.resultsPanel.SetActive(false);

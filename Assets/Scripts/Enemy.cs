@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Shooter
 {
     /// <summary>
-    /// A wild-west outlaw (built from primitives by the SceneBuilder): strafes
+    /// A gunman (built from primitives by the SceneBuilder): strafes
     /// back and forth as a moving target, turns to face the player, and fires
-    /// his revolver back when he has a clear line of sight. Takes several hits
+    /// back when he has a clear line of sight. Takes several hits
     /// to put down; topples over when killed and stops being a threat.
     /// </summary>
     public class Enemy : MonoBehaviour
@@ -84,7 +84,7 @@ namespace Shooter
 
             if (Dead) { Topple(); return; }
 
-            // Hold until the buzzer (GO): the outlaw stands and faces you, but
+            // Hold until the buzzer (GO): the gunman stands and faces you, but
             // can't move or shoot during MAKE READY / STANDBY.
             if (MatchManager.Instance != null && !MatchManager.Instance.IsRunning)
             {
@@ -168,7 +168,7 @@ namespace Shooter
             }
             if (_sfx != null)
             {
-                _sfx.pitch = Random.Range(0.78f, 0.9f); // deeper revolver
+                _sfx.pitch = Random.Range(0.78f, 0.9f); // deeper than the player's
                 _sfx.PlayOneShot(ProcAudio.Gunshot, 0.7f);
             }
 

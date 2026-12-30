@@ -4,18 +4,13 @@ using UnityEngine.EventSystems;
 namespace Shooter
 {
     /// <summary>
-    /// On-screen Fire button for mobile. Holds <see cref="GameInput.FireButtonHeld"/>
-    /// true while pressed. Also works with a mouse click in the editor.
+    /// On-screen Fire button for mobile: one shot per press.
     /// </summary>
-    public class TouchFireButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+    public class TouchFireButton : MonoBehaviour, IPointerDownHandler
     {
-        void Set(bool held)
+        public void OnPointerDown(PointerEventData e)
         {
-            if (GameInput.Instance != null) GameInput.Instance.FireButtonHeld = held;
+            if (GameInput.Instance != null) GameInput.Instance.QueueFire();
         }
-
-        public void OnPointerDown(PointerEventData e) => Set(true);
-        public void OnPointerUp(PointerEventData e) => Set(false);
-        void OnDisable() => Set(false);
     }
 }

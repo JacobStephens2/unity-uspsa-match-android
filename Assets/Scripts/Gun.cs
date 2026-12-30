@@ -14,7 +14,7 @@ namespace Shooter
 
         [Header("Ballistics")]
         public float range = 120f;
-        public float fireRate = 7f;            // shots per second (semi-auto, hold to bump-fire)
+        public float fireRate = 10f;           // fastest shots per second; one shot per trigger pull
         public LayerMask hitMask = ~0;
 
         [Header("Magazine")]
@@ -23,6 +23,8 @@ namespace Shooter
 
         [Header("Feedback")]
         public Light muzzleFlash;
+        public Transform muzzle;
+        public GameObject flashMesh;
         public LineRenderer tracer;
         public float tracerTime = 0.04f;
 
@@ -32,7 +34,10 @@ namespace Shooter
         public int MagCapacity => magCapacity;
         public int ShotsFired { get; private set; }
 
-        bool _firing;
+        /// <summary>0 when not reloading, otherwise how far through it is (0..1).</summary>
+        public float ReloadProgress =>
+            Reloading ? Mathf.Clamp01(1f - (_reloadDoneAt - Time.time) / reloadTime) : 0f;
+
         float _nextShot;
         float _reloadDoneAt;
         float _tracerOffAt;
@@ -46,13 +51,20 @@ namespace Shooter
             Ammo = magCapacity;
             if (tracer != null) tracer.enabled = false;
             if (muzzleFlash != null) muzzleFlash.enabled = false;
+            if (flashMesh != null) flashMesh.SetActive(false);
 
             _sfx = gameObject.AddComponent<AudioSource>();
             _sfx.playOnAwake = false;
             _sfx.spatialBlend = 0f; // 2D — always audible
         }
 
-        public void SetFiring(bool firing) => _firing = firing;
+        /// <summary>One pull, one shot.</summary>
+        public void PullTrigger()
+        {
+            if (!Active || Reloading || Ammo <= 0 || Time.time < _nextShot) return;
+            _nextShot = Time.time + 1f / Mathf.Max(0.01f, fireRate);
+            Shoot();
+        }
 
         public void Reload()
         {
@@ -69,14 +81,12 @@ namespace Shooter
                 Ammo = magCapacity;
             }
 
-            if (Active && _firing && !Reloading && Ammo > 0 && Time.time >= _nextShot)
-            {
-                _nextShot = Time.time + 1f / Mathf.Max(0.01f, fireRate);
-                Shoot();
-            }
-
             if (tracer != null && tracer.enabled && Time.time >= _tracerOffAt) tracer.enabled = false;
-            if (muzzleFlash != null && muzzleFlash.enabled && Time.time >= _flashOffAt) muzzleFlash.enabled = false;
+            if (muzzleFlash != null && muzzleFlash.enabled && Time.time >= _flashOffAt)
+            {
+                muzzleFlash.enabled = false;
+                if (flashMesh != null) flashMesh.SetActive(false);
+            }
         }
 
         void Shoot()
@@ -122,7 +132,7 @@ namespace Shooter
         {
             if (tracer == null) return;
             tracer.positionCount = 2;
-            tracer.SetPosition(0, from + aimCamera.transform.forward * 0.4f - aimCamera.transform.up * 0.15f);
+            tracer.SetPosition(0, muzzle != null ? muzzle.position : from);
             tracer.SetPosition(1, to);
             tracer.enabled = true;
             _tracerOffAt = Time.time + tracerTime;
@@ -132,6 +142,7 @@ namespace Shooter
         {
             if (muzzleFlash == null) return;
             muzzleFlash.enabled = true;
+            if (flashMesh != null) flashMesh.SetActive(true);
             _flashOffAt = Time.time + tracerTime;
         }
     }
