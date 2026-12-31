@@ -29,6 +29,7 @@ Flow: click to start → `MAKE READY → STANDBY → ` **BEEP** ` → run the st
 | Move | `WASD` | left-half on-screen joystick |
 | Look | mouse | right-half drag |
 | Fire | left mouse, one shot a click | **FIRE** button |
+| Aim down the sights | right mouse: hold it, or click it to switch aiming on and off | |
 | Reload | `R` | **RELOAD** button |
 
 The pistol runs a 10-round magazine — reload as you move between positions.

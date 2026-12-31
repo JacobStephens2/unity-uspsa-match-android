@@ -16,6 +16,7 @@ namespace Shooter
         public float range = 120f;
         public float fireRate = 10f;           // fastest shots per second; one shot per trigger pull
         public LayerMask hitMask = ~0;
+        public float hipSpread = 0.4f;         // degrees a shot can stray without the sights; none with them
 
         [Header("Magazine")]
         public int magCapacity = 10;
@@ -33,6 +34,9 @@ namespace Shooter
         public bool Reloading { get; private set; }
         public int MagCapacity => magCapacity;
         public int ShotsFired { get; private set; }
+
+        /// <summary>How far the sights are up: 0 at the hip, 1 at the eye.</summary>
+        public float Sights { get; set; }
 
         /// <summary>0 when not reloading, otherwise how far through it is (0..1).</summary>
         public float ReloadProgress =>
@@ -102,6 +106,12 @@ namespace Shooter
 
             Vector3 origin = aimCamera.transform.position;
             Vector3 dir = aimCamera.transform.forward;
+            // A touch screen has no right button, so its shots don't stray.
+            if (GameInput.Instance == null || !GameInput.Instance.UsingTouch)
+            {
+                Vector2 stray = Random.insideUnitCircle * (Mathf.Tan(hipSpread * Mathf.Deg2Rad) * (1f - Sights));
+                dir = (dir + aimCamera.transform.right * stray.x + aimCamera.transform.up * stray.y).normalized;
+            }
             Vector3 end = origin + dir * range;
 
             if (Physics.Raycast(origin, dir, out RaycastHit hit, range, hitMask, QueryTriggerInteraction.Ignore))
