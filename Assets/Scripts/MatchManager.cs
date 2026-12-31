@@ -129,7 +129,7 @@ namespace Shooter
                     ? "Left side: move    Right side: look"
                     : _state == State.Running && Cursor.lockState != CursorLockMode.Locked
                         ? "Click to take the mouse back"
-                        : "WASD move    Mouse aim    Click fire    R reload    Esc frees the mouse";
+                        : "WASD move    Mouse look    Click fire    Right click aim    R reload    Esc frees the mouse";
 
             // Damage vignette fade (always, so it clears after the stage too).
             if (_flashAlpha > 0f)

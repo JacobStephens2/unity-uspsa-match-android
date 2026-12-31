@@ -40,7 +40,7 @@
 <body>
 <nav><a href="../">All versions</a><button id="sound" type="button"></button></nav>
 <main>
-  <canvas id="unity-canvas" tabindex="-1" aria-label="Shooting range. W A S D moves, the mouse aims, click fires, R reloads."></canvas>
+  <canvas id="unity-canvas" tabindex="-1" aria-label="Shooting range. W A S D moves, the mouse looks, click fires, right click aims down the sights, R reloads."></canvas>
   <p id="loading">Setting up the range…</p>
   <p id="turn">Turn your phone sideways to play.</p>
 </main>
@@ -64,6 +64,7 @@
     canvas.addEventListener("click", () => { if (wantsMouse && !document.pointerLockElement) ask(); });
     document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) wantsMouse = false; });
   }
+  addEventListener("contextmenu", event => event.preventDefault()); // the right button aims
   createUnityInstance(document.getElementById("unity-canvas"), {
     dataUrl: "Build/{{{ DATA_FILENAME }}}",
     frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",

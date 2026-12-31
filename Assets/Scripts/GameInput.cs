@@ -23,16 +23,34 @@ namespace Shooter
         public bool Fire { get; private set; }     // true for one frame per trigger pull
         public bool Reload { get; private set; }   // true for one frame
 
+        /// <summary>
+        /// Aiming down the sights. Hold the right button, or click it to switch aiming on
+        /// and off (a trackpad can't hold the right button and click the left one).
+        /// </summary>
+        public bool Aim { get; private set; }
+
+        const float TapTime = 0.25f; // a shorter right click switches aiming on or off
+
         /// <summary>Whether the player is on a touch screen, going by what they last used.</summary>
         public bool UsingTouch { get; private set; }
 
         static bool _wantsMouse; // false while a menu needs the pointer
         bool _fireQueued;
         bool _reloadQueued;
+        bool _wasAiming;
+        float _aimPressedAt;
         int _moveFinger = -1;
         Vector2 _moveStart;
         int _lookFinger = -1;
         Vector2 _lookLast;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Unity's web player counts mouse movement in the screen's own pixels, so a Retina screen would turn twice as fast.
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        static extern float PagePixelRatio();
+#else
+        static float PagePixelRatio() => 1f;
+#endif
 
         void Awake()
         {
@@ -50,6 +68,8 @@ namespace Shooter
 
         /// <summary>Called by the on-screen Reload button (mobile).</summary>
         public void QueueReload() => _reloadQueued = true;
+
+        public void LowerSights() => Aim = false;
 
         void Update()
         {
@@ -74,11 +94,20 @@ namespace Shooter
             // click that takes it back shouldn't also fire.
             if (Cursor.lockState != CursorLockMode.Locked)
             {
+                Aim = false;
                 if (_wantsMouse && Input.GetMouseButtonDown(0)) CaptureMouse();
                 return;
             }
-            Look = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * mouseLookSpeed;
+            Look = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * (mouseLookSpeed / PagePixelRatio());
             Fire = Input.GetMouseButtonDown(0);
+
+            if (Input.GetMouseButtonDown(1))
+            {
+                _wasAiming = Aim;
+                Aim = true;
+                _aimPressedAt = Time.unscaledTime;
+            }
+            if (Input.GetMouseButtonUp(1) && (_wasAiming || Time.unscaledTime - _aimPressedAt > TapTime)) Aim = false;
         }
 
         public static void CaptureMouse()
@@ -97,6 +126,7 @@ namespace Shooter
 
         void ReadTouch()
         {
+            Aim = false;
             float halfW = Screen.width * 0.5f;
             float radius = Screen.height * joystickRadiusFraction;
             Vector2 move = Vector2.zero;

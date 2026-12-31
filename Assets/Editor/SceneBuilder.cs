@@ -350,7 +350,7 @@ public static class SceneBuilder
         BuildPistol(pivot.transform, gun);
 
         var pc = player.AddComponent<PlayerController>();
-        pc.cameraPivot = pivot.transform; pc.input = input; pc.gun = gun;
+        pc.cameraPivot = pivot.transform; pc.input = input; pc.gun = gun; pc.view = cam;
 
         player.AddComponent<PlayerHealth>();
 
@@ -456,6 +456,7 @@ public static class SceneBuilder
         // crosshair must sit at screen centre or shots drift off it.
         var cross = MakeImage("Crosshair", canvasGo.transform, new Color(1f, 1f, 1f, 0.85f));
         Anchor(cross.rectTransform, C(0.5f), C(0.5f), Vector2.zero, new Vector2(8, 8));
+        mm.player.crosshair = cross;
 
         mm.timeText = MakeText("TimeText", hud, "0.00", 64, TextAnchor.UpperCenter);
         Anchor(mm.timeText.rectTransform, C(0.5f, 1), C(0.5f, 1), new Vector2(0, -56), new Vector2(420, 84));
